@@ -1,11 +1,12 @@
-# $Id: Makefile,v 1.16 2023/01/19 21:54:23 leavens Exp leavens $
+# $Id: Makefile,v 1.19 2023/01/26 22:16:14 leavens Exp leavens $
 # Makefile for P-machine
 
 CC = gcc
 CFLAGS = -g -std=c17 -Wall
 RM = rm -f
+ZIPFILE = ~/WWW/COP3402/homeworks/hw1-tests.zip
 
-vm: *.c *.h
+vm: *.c
 	$(CC) $(CFLAGS) -o vm `cat sources.txt`
 
 %.o: %.c %.h
@@ -23,13 +24,16 @@ clean:
 %.out: %.txt vm
 	./vm $< > $@ 2>&1
 
+%.out2: %.txt vm
+	./vm $< > $@ 2>&1
+
 check-outputs: vm hw1-test*.txt
 	DIFFS=0; \
 	for f in `echo hw1-test*.txt | sed -e 's/\\.txt//g'`; \
 	do \
 		echo running "$$f.txt"; \
 		./vm "$$f.txt" >"$$f.out2" 2>&1; \
-		diff -w "$$f.out2" "$$f.out" && echo 'passed!' || DIFFS=1; \
+		diff -w -B "$$f.out" "$$f.out2" && echo 'passed!' || DIFFS=1; \
 	done; \
 	if test 0 = $$DIFFS; \
 	then \
@@ -46,5 +50,6 @@ create-outputs: vm hw1-test*.txt
 	done
 
 zip hw1-tests.zip: hw1-test*.txt Makefile
+	rm -f $(ZIPFILE)
 	chmod 755 hw1-test*.txt hw1-test*.out Makefile
-	zip -9 ~/WWW/COP3402/homeworks/hw1-tests.zip hw1-test*.txt hw1-test*.out Makefile
+	zip -9 $(ZIPFILE) hw1-test*.txt hw1-test*.out Makefile
