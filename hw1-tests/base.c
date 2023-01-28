@@ -10,29 +10,191 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdbool.h>
 
 #define MAX_STACK_HEIGHT 2048
 #define MAX_CODE_LENGTH 512
+#define MAX_ADDR 65536
+
+typedef struct instruction
+{
+	int op;
+	int m;
+
+} instruction;
+
+void read_content(FILE *fp);
+
+void execute(instruction ir)
+{
+	int stack[MAX_STACK_HEIGHT];
+
+	int bp, sp, pc;
+	bool tracing, halt;
+
+	switch (ir.op)
+	{
+		case 1: // LIT
+			stack[sp] = ir.m;
+			sp = sp + 1;
+			break;
+
+		case 2: // RTN
+			pc = stack[sp - 1];
+			bp = stack[sp - 2];
+			sp = sp - 2;
+			break;
+
+		case 3: // CAL
+			stack[sp] = bp;
+			stack[sp + 1] = pc;
+			bp = sp;
+			sp = sp = 2;
+			pc = ir.m;
+			break;
+
+		case 4: // POP
+			sp = sp - 1;
+			break;
+
+		case 5: // PSI
+			stack[sp] = stack[stack[sp - 1]];
+			break;
+
+		case 6: // PRM
+			stack[sp] = stack[bp - ir.m];
+			sp = sp + 1;
+			break;
+
+		case 7: // STO
+			stack[stack[sp - 1] + ir.m] = stack[sp - 2];
+			sp = sp + 2;
+			break;
+
+		case 8: // INC
+			sp = sp + ir.m;
+			break;
+
+		case 9: // JMP
+			pc = stack[sp - 1];
+			sp = sp - 1;
+			break;
+
+		case 10: // JPC
+			if (stack[sp - 1] != 0) { pc = ir.m; }
+			sp = sp + 1;
+			break;
+
+		case 11: // CHO
+			putc(stack[sp - 1], stdout);
+			sp = sp - 1;
+			break;
+
+		case 12: // CHI
+			stack[sp] = getc(stdin);
+			sp = sp + 1;
+			break;
+
+		case 13: // HLT
+			halt = true;
+			break;
+
+		case 14: // NDB
+			tracing = false;
+			break;
+
+		case 15: // NEG
+			stack[sp - 1] = -stack[sp - 1];
+			break;
+
+		case 16: // ADD
+			stack[sp - 2] = stack[sp - 1] + stack[sp - 2];
+			sp = sp - 1;
+			break;
+
+		case 17: // SUB
+			stack[sp - 2] = stack[sp - 1] - stack[sp - 2];
+			sp = sp - 1;
+			break;
+
+		case 18: // MUL
+			stack[sp - 2] = stack[sp - 1] * stack[sp - 2];
+			sp = sp - 1;
+			break;
+
+		case 19: // DIV
+			stack[sp - 2] = stack[sp - 1] / stack[sp - 2];
+			sp = sp - 1;
+			break;
+
+		case 20: // MOD
+			stack[sp - 2] = stack[sp - 1] % stack[sp - 2];
+			sp = sp - 1;
+			break;
+
+		case 21: // EQL
+			// stack[sp - 2] = stack[sp - 1] = stack[sp - 2];
+			sp = sp - 1;
+			break;
+
+		case 22: // NEQ
+			// stack[sp - 2] = stack[sp - 1] != stack[sp - 2];
+			sp = sp - 1;
+			break;
+
+		case 23: // LSS
+			// stack[sp - 2] = stack[sp - 1] < stack[sp - 2];
+			sp = sp - 1;
+			break;
+
+		case 24: // LEQ
+			// stack[sp - 2] = stack[sp - 1] <= stack[sp - 2];
+			sp = sp - 1;
+			break;
+
+		case 25: // GTR
+			// stack[sp - 2] = stack[sp - 1] > stack[sp - 2];
+			sp = sp - 1;
+			break;
+
+		case 26: // GEQ
+			// stack[sp - 2] = stack[sp - 1] >= stack[sp - 2];
+			sp = sp - 1;
+			break;
+
+		case 27: // PSP
+			stack[sp] = sp;
+			sp = sp + 1;
+			break;
+
+		default:
+			fprintf(stderr, "Error: Unidentified opcode\n");
+			break;
+	}
+}
+
+void read_content(FILE *fp)
+{
+	char buffer;
+
+	printf("addr  OP   M\n");
+	while (!feof(fp))
+	{
+		buffer = fgetc(fp);
+		printf("%c", buffer);
+
+	}
+
+	printf("\n");
+}
 
 int main(int argc, char const *argv[])
 {
-	static int code[MAX_CODE_LENGTH], stack[MAX_STACK_HEIGHT];
-
-	int bp = 0, sp = 0, pc = 0, addr = 0;
- 	char buffer;
-
-
 	FILE *fp = fopen(argv[1], "r");
 
 	if (fp)
 	{
-		printf("addr  OP   M\n");
-		while (!feof(fp))
-		{
-			buffer = fgetc(fp);
-			printf("%c", buffer);
-		}
-		printf("\n");
+		read_content(fp);
 	}
 
 	else
