@@ -11,21 +11,36 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-// run machine on file
-extern void machine(const char *filename);
+#define MAX_STACK_HEIGHT 2048
+#define MAX_CODE_LENGTH 512
 
-// print usage message on stderr, exit
-extern void usage();
-
-int int main(int argc, char const *argv[])
+int main(int argc, char const *argv[])
 {
-	const char *cmdname = argv[0];
-	--argc;
+	static int code[MAX_CODE_LENGTH], stack[MAX_STACK_HEIGHT];
 
-	if (argc == 1 && argv[1][0] != '-')
-		usage();
+	int bp = 0, sp = 0, pc = 0, addr = 0;
+ 	char buffer;
 
-	machine(argv[1]);
 
-	return EXIT_SUCCESS;
+	FILE *fp = fopen(argv[1], "r");
+
+	if (fp)
+	{
+		printf("addr  OP   M\n");
+		while (!feof(fp))
+		{
+			buffer = fgetc(fp);
+			printf("%c", buffer);
+		}
+		printf("\n");
+	}
+
+	else
+	{
+		fprintf(stderr, "Error: File not found\n");
+		return 1;
+	}
+
+	fclose(fp);
+	return 0;
 }
