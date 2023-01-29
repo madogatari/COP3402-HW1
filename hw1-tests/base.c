@@ -49,10 +49,7 @@ void print_state();
 void execute(instruction ir)
 {
 	++pc;
-
-	// printf("%s\n", tracing ? "true" : "false");
-	// printf("pc now %d sp now %d\n", pc, bp);
-
+	
 	if (tracing)
 		fprintf(stdout, "%-5s %-5d\n", mnemonic(ir.op), ir.m);
 
@@ -222,7 +219,7 @@ int read_file(char *filename, instruction *ir)
 	fprintf(stdout, "%-5s %-5s %-5s\n", "Addr", "OP", "M");
 
 	// print contents of text file (instructions)
-	// put the instructions into code array
+	// put the instructions into instruction array
 	while (!feof(fp))
 	{
 		fscanf(fp, "%d %d\n", &opcode, &m);
@@ -242,9 +239,7 @@ void print_state()
 	fprintf(stdout, "stack: ");
 
 	for (int i = 0; i < sp; ++i)
-	{
 		fprintf(stdout, "S[%d]: %d ", i, stack[i]);
-	}
 
 	printf("\n");
 }
