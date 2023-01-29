@@ -14,11 +14,7 @@
 
 #define MAX_STACK_HEIGHT 2048
 #define MAX_CODE_LENGTH 512
-
-// static variables
-static int stack[MAX_STACK_HEIGHT], code[MAX_CODE_LENGTH];
-static bool halt, tracing;
-static int bp, sp, pc;
+#define NUM_OPCODES 28
 
 typedef struct instruction
 {
@@ -27,7 +23,24 @@ typedef struct instruction
 
 } instruction;
 
+// static variables
+static int stack[MAX_STACK_HEIGHT], code[MAX_CODE_LENGTH];
+static bool halt, tracing;
+static int bp, sp, pc;
+
+static char *opcodes[NUM_OPCODES] =
+{
+ " ",
+ "LIT", "RTN", "CAL", "POP", "PSI",
+ "PRM", "STO", "INC", "JMP", "JPC",
+ "CHO", "CHI", "HLT", "NDB", "NEG",
+ "ADD", "SUB", "MUL", "DIV", "MOD",
+ "EQL", "NEQ", "LSS", "LEQ", "GTR",
+ "GEQ", "PSP"
+};
+
 void execute(instruction ir);
+char *mnemonic(int op);
 void read_file(char *filename);
 
 void execute(instruction ir)
@@ -173,11 +186,16 @@ void execute(instruction ir)
 	}
 }
 
+char *mnemonic(int op)
+{
+	return opcodes[op];
+}
+
 void read_file(char *filename)
 {
 	FILE *fp = fopen(filename, "r");
 	int address = 0;
-	char buffer;
+	int opcode, m;
 
 	// invalid file name
 	if (fp == NULL)
@@ -186,14 +204,12 @@ void read_file(char *filename)
 		return;
 	}
 
-	printf("addr  OP   M\n");
+	fprintf(stdout, "%-5s %-5s %-5s\n", "Addr", "OP", "M");
 
 	while (!feof(fp))
 	{
-		//printf("%d     ", address++);
-		buffer = fgetc(fp);
-		printf("%c", buffer);
-
+		fscanf(fp, "%d %d\n", &opcode, &m);
+		fprintf(stdout, "%-5d %-5s %-5d\n", address++, mnemonic(opcode), m);
 	}
 	printf("\n");
 }
