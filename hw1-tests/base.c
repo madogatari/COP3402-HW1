@@ -14,7 +14,11 @@
 
 #define MAX_STACK_HEIGHT 2048
 #define MAX_CODE_LENGTH 512
-#define MAX_ADDR 65536
+
+// static variables
+static int stack[MAX_STACK_HEIGHT], code[MAX_CODE_LENGTH];
+static bool halt, tracing;
+static int bp, sp, pc;
 
 typedef struct instruction
 {
@@ -23,15 +27,11 @@ typedef struct instruction
 
 } instruction;
 
-void read_content(FILE *fp);
+void execute(instruction ir);
+void read_file(char *filename);
 
 void execute(instruction ir)
 {
-	int stack[MAX_STACK_HEIGHT];
-
-	int bp, sp, pc;
-	bool tracing, halt;
-
 	switch (ir.op)
 	{
 		case 1: // LIT
@@ -173,36 +173,39 @@ void execute(instruction ir)
 	}
 }
 
-void read_content(FILE *fp)
+void read_file(char *filename)
 {
+	FILE *fp = fopen(filename, "r");
+	int address = 0;
 	char buffer;
 
+	// invalid file name
+	if (fp == NULL)
+	{
+		fprintf(stderr, "Error: File not found\n");
+		return;
+	}
+
 	printf("addr  OP   M\n");
+
 	while (!feof(fp))
 	{
+		//printf("%d     ", address++);
 		buffer = fgetc(fp);
 		printf("%c", buffer);
 
 	}
-
 	printf("\n");
 }
 
-int main(int argc, char const *argv[])
+int main(int argc, char *argv[])
 {
-	FILE *fp = fopen(argv[1], "r");
+	// initalize registers and booleans
+	pc = bp = sp = 0;
+	tracing = halt = false;
 
-	if (fp)
-	{
-		read_content(fp);
-	}
+	// read given file
+	read_file(argv[1]);
 
-	else
-	{
-		fprintf(stderr, "Error: File not found\n");
-		return 1;
-	}
-
-	fclose(fp);
 	return 0;
 }
