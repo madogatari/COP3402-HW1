@@ -48,7 +48,13 @@ void print_state();
 // executes the instruction based on the opcode
 void execute(instruction ir)
 {
-	fprintf(stdout, "%-5s %-5d\n", mnemonic(ir.op), ir.m);
+	++pc;
+
+	// printf("%s\n", tracing ? "true" : "false");
+	// printf("pc now %d sp now %d\n", pc, bp);
+
+	if (tracing)
+		fprintf(stdout, "%-5s %-5d\n", mnemonic(ir.op), ir.m);
 
 	switch (ir.op)
 	{
@@ -67,7 +73,7 @@ void execute(instruction ir)
 			stack[sp] = bp;
 			stack[sp + 1] = pc;
 			bp = sp;
-			sp = sp = 2;
+			sp = sp + 2;
 			pc = ir.m;
 			break;
 
@@ -76,7 +82,7 @@ void execute(instruction ir)
 			break;
 
 		case 5: // PSI
-			stack[sp] = stack[stack[sp - 1]];
+			stack[sp - 1] = stack[stack[sp - 1]];
 			break;
 
 		case 6: // PRM
@@ -86,7 +92,7 @@ void execute(instruction ir)
 
 		case 7: // STO
 			stack[stack[sp - 1] + ir.m] = stack[sp - 2];
-			sp = sp + 2;
+			sp = sp - 2;
 			break;
 
 		case 8: // INC
@@ -100,7 +106,7 @@ void execute(instruction ir)
 
 		case 10: // JPC
 			if (stack[sp - 1] != 0) { pc = ir.m; }
-			sp = sp + 1;
+			sp = sp - 1;
 			break;
 
 		case 11: // CHO
@@ -247,7 +253,8 @@ int main(int argc, char *argv[])
 {
 	// initalize variables
 	pc = bp = sp = 0;
-	tracing = halt = false;
+	tracing = true;
+	halt = false;
 
 	int count = 0;
 	instruction instructions[MAX_CODE_LENGTH];
@@ -259,9 +266,7 @@ int main(int argc, char *argv[])
 	// instructions array
 	// printf("\nlist of instr\n");
 	// for (int i = 0; i < count; ++i)
-	// {
-	// 	printf("%d %d\n", instructions[i].op, instructions[i].m);
-	// }
+	// 	printf("%d %d %d\n", i, instructions[i].op, instructions[i].m);
 	// printf("\n");
 
 	// begin tracing the instructions
@@ -269,19 +274,15 @@ int main(int argc, char *argv[])
 
 	print_state();
 
-
-
-	for (int i = 0; i < count; ++i)
+	while (!halt)
 	{
-		if (halt)
-			break;
+		if (tracing)
+			fprintf(stdout, "==> addr: %-5d", pc);
 
-		fprintf(stdout, "==> addr: %-5d", i);
+		execute(instructions[pc]);
 
-		execute(instructions[i]);
-		++pc;
-
-		print_state();
+		if (tracing)
+			print_state();
 	}
 
 	return 0;
