@@ -24,10 +24,11 @@ typedef struct instruction
 } instruction;
 
 // static variables
-static int stack[MAX_STACK_HEIGHT], code[MAX_CODE_LENGTH];
+static int stack[MAX_STACK_HEIGHT];
 static bool halt, tracing;
 static int bp, sp, pc;
 
+// list of mnemonics based on the opcode number
 static char *opcodes[NUM_OPCODES] =
 {
  " ",
@@ -41,10 +42,14 @@ static char *opcodes[NUM_OPCODES] =
 
 void execute(instruction ir);
 char *mnemonic(int op);
-void read_file(char *filename);
+int read_file(char *filename, instruction *ir);
+void print_state();
 
+// executes the instruction based on the opcode
 void execute(instruction ir)
 {
+	fprintf(stdout, "%-5s %-5d\n", mnemonic(ir.op), ir.m);
+
 	switch (ir.op)
 	{
 		case 1: // LIT
@@ -146,32 +151,32 @@ void execute(instruction ir)
 			break;
 
 		case 21: // EQL
-			// stack[sp - 2] = stack[sp - 1] = stack[sp - 2];
+			stack[sp - 2] = stack[sp - 1] = stack[sp - 2];
 			sp = sp - 1;
 			break;
 
 		case 22: // NEQ
-			// stack[sp - 2] = stack[sp - 1] != stack[sp - 2];
+			stack[sp - 2] = stack[sp - 1] != stack[sp - 2];
 			sp = sp - 1;
 			break;
 
 		case 23: // LSS
-			// stack[sp - 2] = stack[sp - 1] < stack[sp - 2];
+			stack[sp - 2] = stack[sp - 1] < stack[sp - 2];
 			sp = sp - 1;
 			break;
 
 		case 24: // LEQ
-			// stack[sp - 2] = stack[sp - 1] <= stack[sp - 2];
+			stack[sp - 2] = stack[sp - 1] <= stack[sp - 2];
 			sp = sp - 1;
 			break;
 
 		case 25: // GTR
-			// stack[sp - 2] = stack[sp - 1] > stack[sp - 2];
+			stack[sp - 2] = stack[sp - 1] > stack[sp - 2];
 			sp = sp - 1;
 			break;
 
 		case 26: // GEQ
-			// stack[sp - 2] = stack[sp - 1] >= stack[sp - 2];
+			stack[sp - 2] = stack[sp - 1] >= stack[sp - 2];
 			sp = sp - 1;
 			break;
 
@@ -186,12 +191,15 @@ void execute(instruction ir)
 	}
 }
 
+// returns a mnemonic for a given opcode
 char *mnemonic(int op)
 {
 	return opcodes[op];
 }
 
-void read_file(char *filename)
+// reads a given instruction file and prints out the contents
+// and returns the number of instructions read
+int read_file(char *filename, instruction *ir)
 {
 	FILE *fp = fopen(filename, "r");
 	int address = 0;
@@ -201,27 +209,80 @@ void read_file(char *filename)
 	if (fp == NULL)
 	{
 		fprintf(stderr, "Error: File not found\n");
-		return;
+		return -1;
 	}
 
+	// print header
 	fprintf(stdout, "%-5s %-5s %-5s\n", "Addr", "OP", "M");
 
+	// print contents of text file (instructions)
+	// put the instructions into code array
 	while (!feof(fp))
 	{
 		fscanf(fp, "%d %d\n", &opcode, &m);
+
+		ir[address].op = opcode;
+		ir[address].m = m;
+
 		fprintf(stdout, "%-5d %-5s %-5d\n", address++, mnemonic(opcode), m);
 	}
+
+	return address;
+}
+
+void print_state()
+{
+	fprintf(stdout, "PC: %d BP: %d SP: %d\n", pc, bp, sp);
+	fprintf(stdout, "stack: ");
+
+	for (int i = 0; i < sp; ++i)
+	{
+		fprintf(stdout, "S[%d]: %d ", i, stack[i]);
+	}
+
 	printf("\n");
 }
 
 int main(int argc, char *argv[])
 {
-	// initalize registers and booleans
+	// initalize variables
 	pc = bp = sp = 0;
 	tracing = halt = false;
 
-	// read given file
-	read_file(argv[1]);
+	int count = 0;
+	instruction instructions[MAX_CODE_LENGTH];
+
+	// read given file and receive
+	// the number of instructions read
+	count = read_file(argv[1], instructions);
+
+	// instructions array
+	// printf("\nlist of instr\n");
+	// for (int i = 0; i < count; ++i)
+	// {
+	// 	printf("%d %d\n", instructions[i].op, instructions[i].m);
+	// }
+	// printf("\n");
+
+	// begin tracing the instructions
+	fprintf(stdout, "Tracing...\n");
+
+	print_state();
+
+
+
+	for (int i = 0; i < count; ++i)
+	{
+		if (halt)
+			break;
+
+		fprintf(stdout, "==> addr: %-5d", i);
+
+		execute(instructions[i]);
+		++pc;
+
+		print_state();
+	}
 
 	return 0;
 }
