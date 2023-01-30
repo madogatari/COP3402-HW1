@@ -31,7 +31,7 @@ static int bp, sp, pc;
 // list of mnemonics based on the opcode number
 static char *opcodes[NUM_OPCODES] =
 {
- " ",
+ "XXX",
  "LIT", "RTN", "CAL", "POP", "PSI",
  "PRM", "STO", "INC", "JMP", "JPC",
  "CHO", "CHI", "HLT", "NDB", "NEG",
@@ -49,7 +49,7 @@ void print_state();
 void execute(instruction ir)
 {
 	++pc;
-	
+
 	if (tracing)
 		fprintf(stdout, "%-5s %-5d\n", mnemonic(ir.op), ir.m);
 
@@ -61,6 +61,15 @@ void execute(instruction ir)
 			break;
 
 		case 2: // RTN
+			if (sp - 2 < 0)
+			{
+				halt = true; tracing = false;
+
+				fflush(stdout);
+				fprintf(stderr, "Trying to pop an empty stack!\n");
+				break;
+			}
+
 			pc = stack[sp - 1];
 			bp = stack[sp - 2];
 			sp = sp - 2;
@@ -125,61 +134,79 @@ void execute(instruction ir)
 			break;
 
 		case 15: // NEG
-			stack[sp - 1] = -stack[sp - 1];
+			stack[sp - 1] = (-1 * stack[sp - 1]);
 			break;
 
 		case 16: // ADD
-			stack[sp - 2] = stack[sp - 1] + stack[sp - 2];
+			stack[sp - 2] = (stack[sp - 1] + stack[sp - 2]);
 			sp = sp - 1;
 			break;
 
 		case 17: // SUB
-			stack[sp - 2] = stack[sp - 1] - stack[sp - 2];
+			stack[sp - 2] = (stack[sp - 1] - stack[sp - 2]);
 			sp = sp - 1;
 			break;
 
 		case 18: // MUL
-			stack[sp - 2] = stack[sp - 1] * stack[sp - 2];
+			stack[sp - 2] = (stack[sp - 1] * stack[sp - 2]);
 			sp = sp - 1;
 			break;
 
 		case 19: // DIV
-			stack[sp - 2] = stack[sp - 1] / stack[sp - 2];
+			if (stack[sp - 2] == 0)
+			{
+				halt = true; tracing = false;
+
+				fflush(stdout);
+				fprintf(stderr, "Divisor is zero in DIV instruction!\n");
+				break;
+			}
+
+			stack[sp - 2] = (stack[sp - 1] / stack[sp - 2]);
 			sp = sp - 1;
 			break;
 
 		case 20: // MOD
-			stack[sp - 2] = stack[sp - 1] % stack[sp - 2];
+			if (stack[sp - 2] == 0)
+			{
+				halt = true; tracing = false;
+
+				fflush(stdout);
+				fprintf(stderr, "Modulus is zero in MOD instruction!\n");
+				break;
+			}
+
+			stack[sp - 2] = (stack[sp - 1] % stack[sp - 2]);
 			sp = sp - 1;
 			break;
 
 		case 21: // EQL
-			stack[sp - 2] = stack[sp - 1] = stack[sp - 2];
+			stack[sp - 2] = (stack[sp - 1] == stack[sp - 2]);
 			sp = sp - 1;
 			break;
 
 		case 22: // NEQ
-			stack[sp - 2] = stack[sp - 1] != stack[sp - 2];
+			stack[sp - 2] = (stack[sp - 1] != stack[sp - 2]);
 			sp = sp - 1;
 			break;
 
 		case 23: // LSS
-			stack[sp - 2] = stack[sp - 1] < stack[sp - 2];
+			stack[sp - 2] = (stack[sp - 1] < stack[sp - 2]);
 			sp = sp - 1;
 			break;
 
 		case 24: // LEQ
-			stack[sp - 2] = stack[sp - 1] <= stack[sp - 2];
+			stack[sp - 2] = (stack[sp - 1] <= stack[sp - 2]);
 			sp = sp - 1;
 			break;
 
 		case 25: // GTR
-			stack[sp - 2] = stack[sp - 1] > stack[sp - 2];
+			stack[sp - 2] = (stack[sp - 1] > stack[sp - 2]);
 			sp = sp - 1;
 			break;
 
 		case 26: // GEQ
-			stack[sp - 2] = stack[sp - 1] >= stack[sp - 2];
+			stack[sp - 2] = (stack[sp - 1] >= stack[sp - 2]);
 			sp = sp - 1;
 			break;
 
@@ -189,7 +216,8 @@ void execute(instruction ir)
 			break;
 
 		default:
-			fprintf(stderr, "Error: Unidentified opcode\n");
+			fflush(stdout);
+			fprintf(stderr, "Invalid opcode\n");
 			break;
 	}
 }
@@ -238,7 +266,7 @@ void print_state()
 	fprintf(stdout, "PC: %d BP: %d SP: %d\n", pc, bp, sp);
 	fprintf(stdout, "stack: ");
 
-	for (int i = 0; i < sp; ++i)
+	for (int i = bp; i < sp; ++i)
 		fprintf(stdout, "S[%d]: %d ", i, stack[i]);
 
 	printf("\n");
@@ -265,14 +293,14 @@ int main(int argc, char *argv[])
 	// printf("\n");
 
 	// begin tracing the instructions
-	fprintf(stdout, "Tracing...\n");
+	fprintf(stdout, "Tracing ...\n");
 
 	print_state();
 
 	while (!halt)
 	{
 		if (tracing)
-			fprintf(stdout, "==> addr: %-5d", pc);
+			fprintf(stdout, "==> addr: %-6d", pc);
 
 		execute(instructions[pc]);
 
